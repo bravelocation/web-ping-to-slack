@@ -1,53 +1,57 @@
-var request = require("request");
-var IncomingWebhook = require('@slack/client').IncomingWebhook;
+const WebPingToSlackService = {};
 
-var WebPingToSlackService = function () {}
+WebPingToSlackService.checkWebsite = async function (url) {
+    let success = false;
+    let errorCode = 999;
+    let error = null;
 
-// Setup Slack
-var url = process.env.SLACK_WEBHOOK_URL || '';
-var webhook = new IncomingWebhook(url);
-
-// Function which tries hitting the given url
-WebPingToSlackService.checkWebsite = function (url, callback) {
-    request(
-        {
-            uri: url,
+    try {
+        const response = await fetch(url, {
             method: "GET",
-            timeout: 30000,
-            followRedirect: false,
+            redirect: "manual",
+            signal: AbortSignal.timeout(30000),
             headers: {
-                'User-Agent': 'web-ping-to-slack',
-                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-                'Accept-Language': 'en-GB,en;q=0.9',
+                "User-Agent": "web-ping-to-slack",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "en-GB,en;q=0.9"
             }
-        },
-        function(error, response) {
-            var success = false;
-            var errorCode = 999;
-    
-            if (response) {
-                errorCode = response.statusCode;
+        });
+        errorCode = response.status;
+        // We only need the HTTP status, but release the response body.
+        if (response.body) {
+            await response.body.cancel();
+        }
+        success = errorCode === 200;
+    } catch (err) {
+        error = err;
+    }
 
-                if (error == null && response.statusCode == 200) {
-                    success = true;
-                }
-            }
-
-            console.log(url + ": " + success + " (" + errorCode + ")");
-            callback(url, success, errorCode, error);
-        });  
+    console.log(url + ": " + success + " (" + errorCode + ")");
+    return { url, success, errorCode, error };
 };
 
-// Function that sends error message via Slack
-WebPingToSlackService.sendErrorMessage = function(url, errorCode, error) {
-    var message = "Site down: " + url + " (" + errorCode + "): " + error;
-    webhook.send(message, function(err, res) {
-        if (err) {
-            console.log('Error:', err);
+WebPingToSlackService.sendErrorMessage = async function (url, errorCode, error) {
+    const message = "Site down: " + url + " (" + errorCode + "): " + error;
+
+    try {
+        const response = await fetch(process.env.SLACK_WEBHOOK_URL || "", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            redirect: "error",
+            signal: AbortSignal.timeout(30000),
+            body: JSON.stringify({ text: message })
+        });
+        if (!response.ok) {
+            if (response.body) await response.body.cancel();
+            console.log("Error sending Slack message: HTTP " + response.status);
         } else {
-            console.log('Message sent: ', res);
+            if (response.body) await response.body.cancel();
+            console.log("Message sent");
         }
-    });
-}
+    } catch (err) {
+        // Avoid including the webhook URL in logs.
+        console.log("Error sending Slack message: " + err.name);
+    }
+};
 
 module.exports = WebPingToSlackService;

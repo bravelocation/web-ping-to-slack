@@ -1,13 +1,12 @@
 // For use in AWS Lambda function
-var settings = require("./settings");
-var WebPingToSlackService = require("./web-ping-to-slack");
+const settings = require("./settings");
+const WebPingToSlackService = require("./web-ping-to-slack");
 
-exports.handler = function(event, context, callback) {
-    settings.urls.forEach(function(url) {
-        WebPingToSlackService.checkWebsite(url, function(url, success, errorCode, error) {
-            if (success == false) {
-                WebPingToSlackService.sendErrorMessage(url, errorCode, error);
-            }
-        });
-    });
+exports.handler = async function() {
+    await Promise.all(settings.urls.map(async (url) => {
+        const result = await WebPingToSlackService.checkWebsite(url);
+        if (!result.success) {
+            await WebPingToSlackService.sendErrorMessage(result.url, result.errorCode, result.error);
+        }
+    }));
 };
