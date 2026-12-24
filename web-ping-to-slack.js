@@ -39,7 +39,7 @@ WebPingToSlackService.checkWebsite = function (url, callback) {
 };
 
 // Function that sends error message via Slack
-WebPingToSlackService.sendErrorMessage = function(url, errorCode, error) {
+WebPingToSlackService.sendErrorMessage = function(url, errorCode, error, callback) {
     var message = "Site down: " + url + " (" + errorCode + "): " + error;
     webhook.send(message, function(err, res) {
         if (err) {
@@ -47,6 +47,7 @@ WebPingToSlackService.sendErrorMessage = function(url, errorCode, error) {
         } else {
             console.log('Message sent: ', res);
         }
+        if (callback) callback(err, res);
     });
 }
 
