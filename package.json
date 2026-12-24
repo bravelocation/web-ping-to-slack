@@ -18,10 +18,11 @@
     "url": "https://github.com/bravelocation/web-ping-to-slack/issues"
   },
   "homepage": "https://github.com/bravelocation/web-ping-to-slack#readme",
+  "dependencies": {
+    "@slack/client": "^3.7.0",
+    "request": "^2.88.2"
+  },
   "engines": {
     "node": "26.x"
-  },
-  "scripts": {
-    "test": "node --test"
   }
 }

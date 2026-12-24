@@ -1,6 +1,10 @@
-const { handler } = require("./lambda");
+var settings = require("./settings");
+var WebPingToSlackService = require("./web-ping-to-slack");
 
-handler().catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
+settings.urls.forEach(function(url) {
+    WebPingToSlackService.checkWebsite(url, function(url, success, errorCode, error) {
+        if (success == false) {
+            WebPingToSlackService.sendErrorMessage(url, errorCode, error);
+        }
+    });
 });
